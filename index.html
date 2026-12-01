@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>스마트 강의 월별 계획표 (2026 - 2027)</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Pretendard & Inter -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Pretendard', 'Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* 달력 그리드 최소 높이 */
+        .calendar-cell {
+            min-height: 110px;
+        }
+        @media (max-width: 768px) {
+            .calendar-cell {
+                min-height: 85px;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased selection:bg-indigo-100 selection:text-indigo-700 transition-colors duration-200">
+
+    <!-- 상단 헤더 -->
+    <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 transition-colors duration-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="bg-indigo-600 text-white p-2 rounded-xl shadow-sm">
+                    <i data-lucide="calendar-check-2" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-lg font-bold text-slate-900 dark:text-white leading-tight">스마트 강의 계획표</h1>
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200/70 dark:border-slate-700">made by StandK</span>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">2026년 ~ 2027년 12월 31일 맞춤형 학습 플래너</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-2">
+                <button onclick="toggleDarkMode()" id="theme-toggle-btn" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer" title="다크모드 전환">
+                    <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+                </button>
+                <button onclick="openCourseModal()" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-sm font-semibold px-4 py-2 rounded-xl shadow-sm transition-all cursor-pointer">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>새 강의 추가</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 영역 -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="flex flex-col lg:flex-row gap-6">
+            
+            <!-- 좌측/상단: 내 강의 목록 및 완강 요약 패널 -->
+            <aside class="w-full lg:w-80 xl:w-96 flex-shrink-0 space-y-5">
+                <!-- 전체 요약 카드 -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm transition-colors">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-sm font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                            <i data-lucide="bar-chart-3" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+                            전체 학습 현황
+                        </h2>
+                        <span id="total-progress-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400">0% 완료</span>
+                    </div>
+                    <div class="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2.5 mb-3 overflow-hidden">
+                        <div id="total-progress-bar" class="bg-indigo-600 dark:bg-indigo-500 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-center pt-1">
+                        <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-2.5">
+                            <p class="text-xs text-slate-500 dark:text-slate-400">등록된 강의</p>
+                            <p id="stat-total-courses" class="text-base font-bold text-slate-800 dark:text-slate-100 mt-0.5">0개</p>
+                        </div>
+                        <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-2.5">
+                            <p class="text-xs text-slate-500 dark:text-slate-400">수강 완료 / 전체</p>
+                            <p id="stat-total-lectures" class="text-base font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">0 / 0강</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 등록된 강의 리스트 -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm transition-colors">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-sm font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                            <i data-lucide="book-open" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+                            등록된 강의 및 완강 예정일
+                        </h2>
+                        <button onclick="clearAllData()" class="text-xs text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 underline cursor-pointer" title="모든 데이터 초기화">
+                            전체 비우기
+                        </button>
+                    </div>
+                    
+                    <div id="course-list-container" class="space-y-3 max-h-[500px] overflow-y-auto pr-1">
+                        <!-- 자바스크립트로 강의 카드 렌더링 -->
+                    </div>
+                </div>
+            </aside>
+
+            <!-- 우측/메인: 월별 달력 영역 -->
+            <section class="flex-1 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col transition-colors">
+                <!-- 달력 컨트롤 바 -->
+                <div class="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900">
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center bg-slate-100 dark:bg-slate-800 rounded-xl p-1">
+                            <button id="prev-month-btn" onclick="changeMonth(-1)" class="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 hover:shadow-sm text-slate-600 dark:text-slate-300 disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer" title="이전 달">
+                                <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                            </button>
+                            <button id="next-month-btn" onclick="changeMonth(1)" class="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 hover:shadow-sm text-slate-600 dark:text-slate-300 disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer" title="다음 달">
+                                <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                        
+                        <!-- 연/월 빠른 선택 드롭다운 -->
+                        <div class="flex items-center gap-1.5">
+                            <select id="year-select" onchange="jumpToDate()" class="text-lg sm:text-xl font-bold text-slate-800 dark:text-slate-100 bg-transparent dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 px-2 py-1 rounded-lg cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="2026">2026년</option>
+                                <option value="2027">2027년</option>
+                            </select>
+                            <select id="month-select" onchange="jumpToDate()" class="text-lg sm:text-xl font-bold text-slate-800 dark:text-slate-100 bg-transparent dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 px-2 py-1 rounded-lg cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <!-- 1월~12월 옵션 -->
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <span class="hidden sm:inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-200/60 dark:border-slate-700">
+                            <span class="w-2 h-2 rounded-full bg-amber-400"></span> 완강일 표시
+                        </span>
+                        <button onclick="goToToday()" class="text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 px-3 py-2 rounded-xl transition-colors cursor-pointer">
+                            오늘 (2026.12)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 요일 헤더 -->
+                <div class="grid grid-cols-7 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 text-center py-2.5 text-xs font-bold">
+                    <div class="text-rose-500 dark:text-rose-400">일</div>
+                    <div class="text-slate-600 dark:text-slate-300">월</div>
+                    <div class="text-slate-600 dark:text-slate-300">화</div>
+                    <div class="text-slate-600 dark:text-slate-300">수</div>
+                    <div class="text-slate-600 dark:text-slate-300">목</div>
+                    <div class="text-slate-600 dark:text-slate-300">금</div>
+                    <div class="text-blue-600 dark:text-blue-400">토</div>
+                </div>
+
+                <!-- 달력 날짜 그리드 -->
+                <div id="calendar-grid" class="grid grid-cols-7 divide-x divide-y divide-slate-100 dark:divide-slate-800 flex-1 bg-white dark:bg-slate-900">
+                    <!-- 자바스크립트로 날짜 셀 렌더링 -->
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- 강의 추가/수정 모달 -->
+    <div id="course-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 dark:border-slate-800 transform transition-all">
+            <div class="flex items-center justify-between mb-5">
+                <h3 id="modal-title" class="text-lg font-bold text-slate-900 dark:text-white">새 강의 일정 만들기</h3>
+                <button onclick="closeCourseModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="course-form" onsubmit="handleSaveCourse(event)" class="space-y-4">
+                <input type="hidden" id="edit-course-id" value="">
+                
+                <!-- 강의 제목 -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">강의 제목 *</label>
+                    <input type="text" id="course-title" required placeholder="예: 수능 국어 문학 개념완성" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+
+                <!-- 총 강의 수 & 수강 시작일 -->
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">시작 강의 *</label>
+                        <input type="number" id="course-start-lec" required min="1" max="500" value="1" oninput="updateLivePreview()" class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" title="이미 들은 강의가 있다면 다음 강의 번호를 입력하세요">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">총 강의 수 *</label>
+                        <input type="number" id="course-total" required min="1" max="500" value="20" oninput="updateLivePreview()" class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">수강 시작일 *</label>
+                        <input type="date" id="course-start" required min="2026-01-01" max="2027-12-31" onchange="updateLivePreview()" class="w-full px-2.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+                <p class="text-[11px] text-slate-400 -mt-2">💡 이미 5강까지 들었다면 시작 강의에 <strong>6</strong>을 입력하세요. (1~5강은 자동 완료 처리)</p>
+
+                <!-- 수강 요일 선택 -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">수강할 요일 선택 *</label>
+                        <span class="text-[11px] text-slate-400">요일 클릭 후 아래에서 요일별 강의 수 조절</span>
+                    </div>
+                    <div class="grid grid-cols-7 gap-1.5" id="weekday-selector">
+                        <button type="button" data-day="0" onclick="toggleWeekday(0)" class="day-btn py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 text-rose-500 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer">일</button>
+                        <button type="button" data-day="1" onclick="toggleWeekday(1)" class="day-btn py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer">월</button>
+                        <button type="button" data-day="2" onclick="toggleWeekday(2)" class="day-btn py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer">화</button>
+                        <button type="button" data-day="3" onclick="toggleWeekday(3)" class="day-btn py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer">수</button>
+                        <button type="button" data-day="4" onclick="toggleWeekday(4)" class="day-btn py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer">목</button>
+                        <button type="button" data-day="5" onclick="toggleWeekday(5)" class="day-btn py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer">금</button>
+                        <button type="button" data-day="6" onclick="toggleWeekday(6)" class="day-btn py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 text-blue-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer">토</button>
+                    </div>
+                </div>
+
+                <!-- 요일별 디테일 수강량 설정 영역 -->
+                <div id="weekday-detail-box" class="bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 rounded-xl p-3">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-slate-700 dark:text-slate-300">요일별 수강량 (강) 설정</span>
+                        <div class="flex items-center gap-1">
+                            <span class="text-[11px] text-slate-500 dark:text-slate-400">일괄 적용:</span>
+                            <button type="button" onclick="applyUniformCount(1)" class="text-[11px] px-1.5 py-0.5 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-200 cursor-pointer">1강</button>
+                            <button type="button" onclick="applyUniformCount(2)" class="text-[11px] px-1.5 py-0.5 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-200 cursor-pointer">2강</button>
+                            <button type="button" onclick="applyUniformCount(3)" class="text-[11px] px-1.5 py-0.5 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-200 cursor-pointer">3강</button>
+                        </div>
+                    </div>
+                    <div id="weekday-counts-container" class="flex flex-wrap gap-2">
+                        <!-- JS로 선택된 요일별 강의 수 입력 컨트롤 렌더링 -->
+                    </div>
+                </div>
+
+                <!-- 색상 테마 선택 (8가지) -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">라벨 색상 (8가지)</label>
+                    <div class="flex flex-wrap items-center gap-2.5" id="color-selector">
+                        <!-- JS로 색상 버튼 렌더링 -->
+                    </div>
+                </div>
+
+                <!-- 실시간 완강 예정일 시뮬레이션 박스 -->
+                <div class="bg-indigo-50/80 dark:bg-indigo-950/50 border border-indigo-100 dark:border-indigo-900/70 rounded-xl p-3.5 text-xs">
+                    <div class="flex items-center gap-1.5 font-bold text-indigo-900 dark:text-indigo-300 mb-1">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+                        <span>예상 완강 시뮬레이션</span>
+                    </div>
+                    <p id="live-preview-text" class="text-indigo-700 dark:text-indigo-300 leading-relaxed">
+                        요일을 선택하면 완강 예정일이 자동 계산됩니다.
+                    </p>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeCourseModal()" class="px-4 py-2.5 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer">취소</button>
+                    <button type="submit" class="px-5 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition-colors cursor-pointer">일정 저장하기</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 날짜 상세 보기 모달 -->
+    <div id="day-detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 dark:border-slate-800">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+                <div>
+                    <h3 id="detail-date-title" class="text-lg font-bold text-slate-900 dark:text-white">2026년 12월 1일 (화)</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">강의 체크 및 개인 일정을 자유롭게 기록하세요.</p>
+                </div>
+                <button onclick="closeDayDetailModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- 텍스트 메모/일정 직접 추가 폼 -->
+            <form onsubmit="handleAddMemo(event)" class="mb-4 flex gap-2">
+                <input type="text" id="new-memo-input" required placeholder="이 날의 일정이나 할 일을 입력하세요 (예: 모의고사 오답노트)" class="flex-1 px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <button type="submit" class="px-3.5 py-2 bg-slate-800 dark:bg-indigo-600 hover:bg-slate-900 dark:hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition-colors flex-shrink-0 cursor-pointer">
+                    추가
+                </button>
+            </form>
+            
+            <div id="detail-lecture-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+                <!-- 해당 날짜의 강의 및 개인 메모 리스트 -->
+            </div>
+
+            <div class="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+                <button onclick="closeDayDetailModal()" class="px-4 py-2 text-sm font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl transition-colors cursor-pointer">닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 토스트 알림 컨테이너 -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        // ==========================================
+        // 1. 상태 관리 및 초기 설정
+        // ==========================================
+        const TODAY_STR = '2026-12-01'; // 현재 기준일
+        const MIN_YEAR = 2026;
+        const MAX_YEAR = 2027;
+
+        let currentYear = 2026;
+        let currentMonth = 11; // 0-indexed (11 = 12월)
+
+        // 색상 팔레트 정의 (8가지 확장 + 다크모드 대응)
+        const COLOR_THEMES = [
+            { id: 'indigo', name: '인디고', bg: 'bg-indigo-100 dark:bg-indigo-950/80', text: 'text-indigo-800 dark:text-indigo-200', border: 'border-indigo-200 dark:border-indigo-800', dot: 'bg-indigo-600 dark:bg-indigo-500', btn: 'bg-indigo-600' },
+            { id: 'emerald', name: '에메랄드', bg: 'bg-emerald-100 dark:bg-emerald-950/80', text: 'text-emerald-800 dark:text-emerald-200', border: 'border-emerald-200 dark:border-emerald-800', dot: 'bg-emerald-600 dark:bg-emerald-500', btn: 'bg-emerald-600' },
+            { id: 'rose', name: '로즈', bg: 'bg-rose-100 dark:bg-rose-950/80', text: 'text-rose-800 dark:text-rose-200', border: 'border-rose-200 dark:border-rose-800', dot: 'bg-rose-600 dark:bg-rose-500', btn: 'bg-rose-600' },
+            { id: 'amber', name: '앰버', bg: 'bg-amber-100 dark:bg-amber-950/80', text: 'text-amber-800 dark:text-amber-200', border: 'border-amber-200 dark:border-amber-800', dot: 'bg-amber-500', btn: 'bg-amber-500' },
+            { id: 'sky', name: '스카이', bg: 'bg-sky-100 dark:bg-sky-950/80', text: 'text-sky-800 dark:text-sky-200', border: 'border-sky-200 dark:border-sky-800', dot: 'bg-sky-600 dark:bg-sky-500', btn: 'bg-sky-600' },
+            { id: 'violet', name: '바이올렛', bg: 'bg-violet-100 dark:bg-violet-950/80', text: 'text-violet-800 dark:text-violet-200', border: 'border-violet-200 dark:border-violet-800', dot: 'bg-violet-600 dark:bg-violet-500', btn: 'bg-violet-600' },
+            { id: 'orange', name: '오렌지', bg: 'bg-orange-100 dark:bg-orange-950/80', text: 'text-orange-800 dark:text-orange-200', border: 'border-orange-200 dark:border-orange-800', dot: 'bg-orange-500', btn: 'bg-orange-500' },
+            { id: 'pink', name: '핑크', bg: 'bg-pink-100 dark:bg-pink-950/80', text: 'text-pink-800 dark:text-pink-200', border: 'border-pink-200 dark:border-pink-800', dot: 'bg-pink-500', btn: 'bg-pink-500' }
+        ];
+
+        const WEEKDAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
+
+        // 애플리케이션 핵심 상태 변수
+        let courses = [];
+        let completedSessions = {};
+        let dailyMemos = {};
+
+        // ==========================================
+        // 2. 로컬 스토리지 저장/불러오기 & 초기화
+        // ==========================================
+        function loadData() {
+            try {
+                const savedCourses = localStorage.getItem('smart_planner_courses_v2');
+                const savedCompleted = localStorage.getItem('smart_planner_completed_v2');
+                const savedMemos = localStorage.getItem('smart_planner_memos_v2');
+
+                courses = savedCourses ? JSON.parse(savedCourses) : [];
+                completedSessions = savedCompleted ? JSON.parse(savedCompleted) : {};
+                dailyMemos = savedMemos ? JSON.parse(savedMemos) : {};
+            } catch (e) {
+                console.error('데이터 불러오기 실패:', e);
+                courses = [];
+                completedSessions = {};
+                dailyMemos = {};
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem('smart_planner_courses_v2', JSON.stringify(courses));
+                localStorage.setItem('smart_planner_completed_v2', JSON.stringify(completedSessions));
+                localStorage.setItem('smart_planner_memos_v2', JSON.stringify(dailyMemos));
+            } catch (e) {
+                console.error('데이터 저장 실패:', e);
+            }
+        }
+
+        function clearAllData() {
+            courses = [];
+            completedSessions = {};
+            dailyMemos = {};
+            saveData();
+            renderAll();
+            showToast('모든 강의 및 일정 데이터가 초기화되었습니다.');
+        }
+
+        function initSelectOptions() {
+            const monthSelect = document.getElementById('month-select');
+            if (!monthSelect) return;
+            monthSelect.innerHTML = '';
+            for (let m = 0; m < 12; m++) {
+                const opt = document.createElement('option');
+                opt.value = m;
+                opt.textContent = `${m + 1}월`;
+                monthSelect.appendChild(opt);
+            }
+        }
+
+        // ==========================================
+        // 3. 날짜 유틸리티 및 강의 일정 계산 엔진
+        // ==========================================
+        function parseDateStr(str) {
+            const [y, m, d] = str.split('-').map(Number);
+            return new Date(y, m - 1, d);
+        }
+
+        function formatDateStr(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function formatKoreanDate(dateStr) {
+            const d = parseDateStr(dateStr);
+            return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEKDAY_NAMES[d.getDay()]})`;
+        }
+
+        function getCourseDayMap(course) {
+            if (course.dayCounts && Object.keys(course.dayCounts).length > 0) {
+                return course.dayCounts;
+            }
+            const map = {};
+            if (Array.isArray(course.days)) {
+                course.days.forEach(d => {
+                    map[d] = course.lecturesPerDay || 1;
+                });
+            }
+            return map;
+        }
+
+        function calculateCourseSchedule(course) {
+            const startLec = Math.max(1, parseInt(course.startLecture, 10) || 1);
+            const total = parseInt(course.totalLectures, 10) || 0;
+            const dayMap = getCourseDayMap(course);
+            const skippedSet = new Set(course.skippedDates || []);
+
+            const sessions = [];
+            if (startLec > total || Object.keys(dayMap).length === 0 || !course.startDate) {
+                return { sessions, endDate: null, totalDays: 0, exceeds2027: false };
+            }
+
+            let currentLec = startLec;
+            let cursorDate = parseDateStr(course.startDate);
+            const maxLimitDate = new Date(2029, 11, 31); // 무한 루프 방지 안전 상한선
+
+            while (currentLec <= total && cursorDate <= maxLimitDate) {
+                const dayOfWeek = cursorDate.getDay();
+                const dateStr = formatDateStr(cursorDate);
+                const countForDay = dayMap[dayOfWeek];
+
+                if (countForDay && countForDay > 0 && !skippedSet.has(dateStr)) {
+                    const sessionStart = currentLec;
+                    const sessionEnd = Math.min(total, currentLec + countForDay - 1);
+                    const actualCount = sessionEnd - sessionStart + 1;
+                    const isLast = (sessionEnd === total);
+
+                    sessions.push({
+                        courseId: course.id,
+                        courseTitle: course.title,
+                        color: course.color || 'indigo',
+                        dateStr,
+                        startLec: sessionStart,
+                        endLec: sessionEnd,
+                        count: actualCount,
+                        isLast
+                    });
+
+                    currentLec = sessionEnd + 1;
+                }
+
+                cursorDate.setDate(cursorDate.getDate() + 1);
+            }
+
+            const endDate = sessions.length > 0 ? sessions[sessions.length - 1].dateStr : null;
+            const exceeds2027 = endDate ? parseDateStr(endDate).getFullYear() > 2027 : false;
+
+            return {
+                sessions,
+                endDate,
+                totalDays: sessions.length,
+                exceeds2027
+            };
+        }
+
+        function buildDateMap() {
+            const dateMap = {};
+            const courseSummaries = [];
+
+            courses.forEach(course => {
+                const schedule = calculateCourseSchedule(course);
+                const startLec = Math.max(1, parseInt(course.startLecture, 10) || 1);
+                // 시작 강의 이전 분량(1 ~ startLec-1)은 이미 수강 완료한 것으로 합산
+                let completedCount = Math.min(course.totalLectures, startLec - 1);
+
+                schedule.sessions.forEach(session => {
+                    const key = `${course.id}_${session.dateStr}`;
+                    const isDone = !!completedSessions[key];
+                    if (isDone) {
+                        completedCount += session.count;
+                    }
+
+                    if (!dateMap[session.dateStr]) {
+                        dateMap[session.dateStr] = [];
+                    }
+                    dateMap[session.dateStr].push({
+                        ...session,
+                        isDone
+                    });
+                });
+
+                courseSummaries.push({
+                    course,
+                    schedule,
+                    completedCount: Math.min(course.totalLectures, completedCount)
+                });
+            });
+
+            return { dateMap, courseSummaries };
+        }
+
+        function renderAll() {
+            const { dateMap, courseSummaries } = buildDateMap();
+            renderSidebar(courseSummaries);
+            renderCalendar(dateMap);
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        }
+
+        // ==========================================
+        // 다크모드 관리
+        // ==========================================
+        function initTheme() {
+            const savedTheme = localStorage.getItem('smart_planner_theme');
+            if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        }
+
+        function toggleDarkMode() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('smart_planner_theme', isDark ? 'dark' : 'light');
+            lucide.createIcons();
+        }
+
+        function renderSidebar(courseSummaries) {
+            const listContainer = document.getElementById('course-list-container');
+            listContainer.innerHTML = '';
+
+            let totalAllLectures = 0;
+            let totalDoneLectures = 0;
+
+            if (courseSummaries.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="text-center py-8 px-4 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl">
+                        <p class="text-sm font-medium text-slate-500 dark:text-slate-400">등록된 강의가 없습니다.</p>
+                        <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">상단의 '새 강의 추가' 버튼을 눌러<br>학습 계획을 세워보세요!</p>
+                    </div>
+                `;
+            }
+
+            courseSummaries.forEach(({ course, schedule, completedCount }) => {
+                totalAllLectures += course.totalLectures;
+                totalDoneLectures += completedCount;
+
+                const theme = COLOR_THEMES.find(t => t.id === course.color) || COLOR_THEMES[0];
+                const percent = Math.min(100, Math.round((completedCount / course.totalLectures) * 100));
+                const startLec = Math.max(1, course.startLecture || 1);
+                
+                // 요일별 디테일 텍스트 생성 (예: 월(1)·수(1)·토(3))
+                const dayMap = getCourseDayMap(course);
+                const sortedDays = Object.keys(dayMap).map(Number).sort((a, b) => a - b);
+                const daysText = sortedDays.map(d => `${WEEKDAY_NAMES[d]}(${dayMap[d]})`).join('·');
+                const skippedCount = (course.skippedDates || []).length;
+                const lecRangeBadge = startLec > 1 ? `${startLec}~${course.totalLectures}강` : `총 ${course.totalLectures}강`;
+
+                // 완강 예정일 포맷팅
+                let endDateDisplay = '';
+                if (schedule.endDate) {
+                    const endObj = parseDateStr(schedule.endDate);
+                    const isOver2027 = endObj.getFullYear() > 2027;
+                    endDateDisplay = `
+                        <span class="font-bold ${isOver2027 ? 'text-rose-600 dark:text-rose-400' : 'text-indigo-600 dark:text-indigo-400'}">
+                            ${endObj.getFullYear()}.${String(endObj.getMonth() + 1).padStart(2, '0')}.${String(endObj.getDate()).padStart(2, '0')} (${WEEKDAY_NAMES[endObj.getDay()]})
+                        </span>
+                        ${isOver2027 ? '<span class="text-[10px] bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 px-1.5 py-0.5 rounded ml-1">2027년 초과</span>' : ''}
+                    `;
+                } else {
+                    endDateDisplay = '<span class="text-slate-400">계산 불가</span>';
+                }
+
+                const card = document.createElement('div');
+                card.className = 'p-3.5 rounded-xl border border-slate-200/90 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700 bg-slate-50/40 dark:bg-slate-800/40 transition-all group';
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-2.5 h-2.5 rounded-full flex-shrink-0 ${theme.dot}"></span>
+                            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 truncate" title="${course.title}">${course.title}</h3>
+                        </div>
+                        <div class="flex items-center gap-1 opacity-80 group-hover:opacity-100">
+                            <button onclick="openCourseModal('${course.id}')" class="p-1 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 rounded hover:bg-white dark:hover:bg-slate-700 cursor-pointer" title="요일별 계획 수정">
+                                <i data-lucide="edit-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="deleteCourse('${course.id}')" class="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded hover:bg-white dark:hover:bg-slate-700 cursor-pointer" title="삭제">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                        <span class="bg-white dark:bg-slate-800 px-2 py-0.5 rounded border border-slate-200/70 dark:border-slate-700 font-medium">${lecRangeBadge}</span>
+                        <span class="bg-white dark:bg-slate-800 px-2 py-0.5 rounded border border-slate-200/70 dark:border-slate-700 font-medium">${daysText}</span>
+                        ${skippedCount > 0 ? `<span class="bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded border border-amber-200/70 dark:border-amber-800 font-medium">${skippedCount}회 미룸</span>` : ''}
+                    </div>
+
+                    <div class="mt-2.5 pt-2.5 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between text-xs">
+                        <span class="text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                            <i data-lucide="flag" class="w-3.5 h-3.5 text-amber-500"></i>
+                            완강 예정
+                        </span>
+                        <div class="flex items-center">
+                            ${endDateDisplay}
+                            ${schedule.endDate && !schedule.exceeds2027 ? `
+                                <button onclick="jumpToSpecificDate('${schedule.endDate}')" class="ml-1.5 text-[11px] text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 underline cursor-pointer" title="완강일 달력으로 이동">이동</button>
+                            ` : ''}
+                        </div>
+                    </div>
+
+                    <!-- 개별 강의 진도율 바 -->
+                    <div class="mt-2.5">
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-slate-500 dark:text-slate-400">진도율 (${completedCount}/${course.totalLectures}강)</span>
+                            <span class="font-bold text-slate-700 dark:text-slate-200">${percent}%</span>
+                        </div>
+                        <div class="w-full bg-slate-200/70 dark:bg-slate-700 rounded-full h-1.5 overflow-hidden">
+                            <div class="${theme.dot} h-1.5 rounded-full transition-all duration-300" style="width: ${percent}%"></div>
+                        </div>
+                    </div>
+                `;
+                listContainer.appendChild(card);
+            });
+
+            // 상단 전체 통계 업데이트
+            document.getElementById('stat-total-courses').textContent = `${courses.length}개`;
+            document.getElementById('stat-total-lectures').textContent = `${totalDoneLectures} / ${totalAllLectures}강`;
+            const overallPercent = totalAllLectures > 0 ? Math.round((totalDoneLectures / totalAllLectures) * 100) : 0;
+            document.getElementById('total-progress-badge').textContent = `${overallPercent}% 완료`;
+            document.getElementById('total-progress-bar').style.width = `${overallPercent}%`;
+        }
+
+        function renderCalendar(dateMap) {
+            // 셀렉트 박스 동기화
+            document.getElementById('year-select').value = currentYear;
+            document.getElementById('month-select').value = currentMonth;
+
+            // 이전/다음 버튼 활성화 제어 (2026년 1월 ~ 2027년 12월 범위)
+            document.getElementById('prev-month-btn').disabled = (currentYear === MIN_YEAR && currentMonth === 0);
+            document.getElementById('next-month-btn').disabled = (currentYear === MAX_YEAR && currentMonth === 11);
+
+            const grid = document.getElementById('calendar-grid');
+            grid.innerHTML = '';
+
+            const firstDayOfMonth = new Date(currentYear, currentMonth, 1).getDay();
+            const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+            // 앞쪽 빈 셀 채우기
+            for (let i = 0; i < firstDayOfMonth; i++) {
+                const emptyCell = document.createElement('div');
+                emptyCell.className = 'calendar-cell bg-slate-50/40 dark:bg-slate-950/30 p-1.5';
+                grid.appendChild(emptyCell);
+            }
+
+            // 날짜 셀 생성
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateObj = new Date(currentYear, currentMonth, day);
+                const dateStr = formatDateStr(dateObj);
+                const dayOfWeek = dateObj.getDay();
+                const isToday = (dateStr === TODAY_STR);
+                const sessions = dateMap[dateStr] || [];
+                const memos = dailyMemos[dateStr] || [];
+                const totalItemsCount = sessions.length + memos.length;
+
+                const cell = document.createElement('div');
+                cell.className = `calendar-cell p-1.5 sm:p-2 transition-colors hover:bg-slate-50/90 dark:hover:bg-slate-800/50 cursor-pointer flex flex-col justify-between relative ${isToday ? 'bg-indigo-50/30 dark:bg-indigo-950/30' : ''}`;
+                cell.onclick = () => openDayDetailModal(dateStr);
+
+                // 날짜 숫자 스타일
+                let dayNumColor = 'text-slate-700 dark:text-slate-300';
+                if (dayOfWeek === 0) dayNumColor = 'text-rose-500 dark:text-rose-400';
+                else if (dayOfWeek === 6) dayNumColor = 'text-blue-600 dark:text-blue-400';
+
+                const dayHeader = document.createElement('div');
+                dayHeader.className = 'flex items-center justify-between mb-1';
+                dayHeader.innerHTML = `
+                    <span class="text-xs sm:text-sm font-bold w-6 h-6 flex items-center justify-center rounded-full ${isToday ? 'bg-indigo-600 text-white shadow-xs' : dayNumColor}">
+                        ${day}
+                    </span>
+                    ${totalItemsCount > 0 ? `<span class="text-[10px] font-semibold text-slate-400 hidden sm:inline">${totalItemsCount}건</span>` : ''}
+                `;
+                cell.appendChild(dayHeader);
+
+                // 강의 + 텍스트 일정 통합 리스트 (최대 3개까지 표시 후 더보기)
+                const badgeList = document.createElement('div');
+                badgeList.className = 'space-y-1 flex-1 overflow-hidden';
+
+                const combinedItems = [
+                    ...sessions.map(s => ({ type: 'lecture', data: s })),
+                    ...memos.map(m => ({ type: 'memo', data: m }))
+                ];
+
+                const maxVisible = 3;
+                combinedItems.slice(0, maxVisible).forEach(entry => {
+                    if (entry.type === 'lecture') {
+                        const session = entry.data;
+                        const theme = COLOR_THEMES.find(t => t.id === session.color) || COLOR_THEMES[0];
+                        const lecRange = session.startLec === session.endLec ? `${session.startLec}강` : `${session.startLec}~${session.endLec}강`;
+                        
+                        const badge = document.createElement('div');
+                        badge.className = `px-1.5 py-0.5 rounded-md text-[10px] sm:text-[11px] font-medium border truncate flex items-center justify-between gap-1 transition-all ${
+                            session.isDone 
+                                ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border-slate-200 dark:border-slate-700 line-through' 
+                                : `${theme.bg} ${theme.text} ${theme.border}`
+                        }`;
+
+                        badge.innerHTML = `
+                            <span class="truncate">${session.courseTitle} <strong class="font-bold">(${lecRange})</strong></span>
+                            ${session.isLast ? `<span class="flex-shrink-0 text-[9px] font-extrabold bg-amber-400 text-amber-950 px-1 rounded-xs">완강</span>` : ''}
+                        `;
+                        badgeList.appendChild(badge);
+                    } else {
+                        const memo = entry.data;
+                        const badge = document.createElement('div');
+                        badge.className = `px-1.5 py-0.5 rounded-md text-[10px] sm:text-[11px] font-medium border truncate flex items-center gap-1 transition-all ${
+                            memo.done
+                                ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border-slate-200 dark:border-slate-700 line-through'
+                                : 'bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-200 border-teal-200 dark:border-teal-800'
+                        }`;
+                        badge.innerHTML = `
+                            <span class="w-1.5 h-1.5 rounded-full flex-shrink-0 ${memo.done ? 'bg-slate-300 dark:bg-slate-600' : 'bg-teal-500'}"></span>
+                            <span class="truncate">${escapeHtml(memo.text)}</span>
+                        `;
+                        badgeList.appendChild(badge);
+                    }
+                });
+
+                if (combinedItems.length > maxVisible) {
+                    const more = document.createElement('div');
+                    more.className = 'text-[10px] font-semibold text-slate-500 dark:text-slate-400 pl-1';
+                    more.textContent = `+ ${combinedItems.length - maxVisible}개 더보기`;
+                    badgeList.appendChild(more);
+                }
+
+                cell.appendChild(badgeList);
+                grid.appendChild(cell);
+            }
+
+            // 뒤쪽 빈 셀 채우기 (7의 배수 맞추기)
+            const totalCells = firstDayOfMonth + daysInMonth;
+            const remainingCells = (7 - (totalCells % 7)) % 7;
+            for (let i = 0; i < remainingCells; i++) {
+                const emptyCell = document.createElement('div');
+                emptyCell.className = 'calendar-cell bg-slate-50/40 dark:bg-slate-950/30 p-1.5';
+                grid.appendChild(emptyCell);
+            }
+        }
+
+        // ==========================================
+        // 5. 달력 네비게이션 함수
+        // ==========================================
+        function changeMonth(delta) {
+            let newMonth = currentMonth + delta;
+            let newYear = currentYear;
+
+            if (newMonth < 0) {
+                newMonth = 11;
+                newYear--;
+            } else if (newMonth > 11) {
+                newMonth = 0;
+                newYear++;
+            }
+
+            if (newYear < MIN_YEAR || newYear > MAX_YEAR) return;
+
+            currentYear = newYear;
+            currentMonth = newMonth;
+            renderAll();
+        }
+
+        function jumpToDate() {
+            currentYear = parseInt(document.getElementById('year-select').value, 10);
+            currentMonth = parseInt(document.getElementById('month-select').value, 10);
+            renderAll();
+        }
+
+        function goToToday() {
+            const today = parseDateStr(TODAY_STR);
+            currentYear = today.getFullYear();
+            currentMonth = today.getMonth();
+            renderAll();
+        }
+
+        function jumpToSpecificDate(dateStr) {
+            const target = parseDateStr(dateStr);
+            if (target.getFullYear() >= MIN_YEAR && target.getFullYear() <= MAX_YEAR) {
+                currentYear = target.getFullYear();
+                currentMonth = target.getMonth();
+                renderAll();
+                showToast(`${target.getFullYear()}년 ${target.getMonth() + 1}월 달력으로 이동했습니다.`);
+            }
+        }
+
+        // ==========================================
+        // 6. 강의 추가/수정 모달 및 시뮬레이션 로직
+        // ==========================================
+        let selectedDayCounts = { 1: 1, 3: 1, 5: 1 }; // { dayIndex: count }
+        let selectedColor = 'indigo';
+
+        function openCourseModal(courseId = null) {
+            const modal = document.getElementById('course-modal');
+            const titleEl = document.getElementById('modal-title');
+            const editIdInput = document.getElementById('edit-course-id');
+
+            renderColorSelector();
+
+            if (courseId) {
+                const course = courses.find(c => c.id === courseId);
+                if (!course) return;
+                titleEl.textContent = '강의 일정 수정하기';
+                editIdInput.value = course.id;
+                document.getElementById('course-title').value = course.title;
+                document.getElementById('course-start-lec').value = course.startLecture || 1;
+                document.getElementById('course-total').value = course.totalLectures;
+                document.getElementById('course-start').value = course.startDate;
+                selectedDayCounts = { ...getCourseDayMap(course) };
+                selectedColor = course.color || 'indigo';
+            } else {
+                titleEl.textContent = '새 강의 일정 만들기';
+                editIdInput.value = '';
+                document.getElementById('course-title').value = '';
+                document.getElementById('course-start-lec').value = 1;
+                document.getElementById('course-total').value = 20;
+                const defaultDate = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-01`;
+                document.getElementById('course-start').value = (currentYear === 2026 && currentMonth === 11) ? TODAY_STR : defaultDate;
+                selectedDayCounts = { 1: 1, 3: 1, 5: 1 }; // 기본 월/수/금 1강
+                selectedColor = COLOR_THEMES[courses.length % COLOR_THEMES.length].id;
+            }
+
+            updateWeekdayButtonsUI();
+            renderWeekdayDetailControls();
+            updateColorSelectorUI();
+            updateLivePreview();
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCourseModal() {
+            const modal = document.getElementById('course-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function toggleWeekday(day) {
+            if (selectedDayCounts[day]) {
+                delete selectedDayCounts[day];
+            } else {
+                selectedDayCounts[day] = 1;
+            }
+            updateWeekdayButtonsUI();
+            renderWeekdayDetailControls();
+            updateLivePreview();
+        }
+
+        function updateWeekdayButtonsUI() {
+            document.querySelectorAll('.day-btn').forEach(btn => {
+                const day = parseInt(btn.dataset.day, 10);
+                if (selectedDayCounts[day]) {
+                    btn.classList.add('bg-indigo-600', 'text-white', 'border-indigo-600', 'shadow-xs');
+                    btn.classList.remove('text-rose-500', 'text-blue-600', 'text-slate-700', 'dark:text-slate-300', 'hover:bg-slate-50', 'dark:hover:bg-slate-800');
+                } else {
+                    btn.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-600', 'shadow-xs');
+                    btn.classList.add('hover:bg-slate-50', 'dark:hover:bg-slate-800');
+                    if (day === 0) btn.classList.add('text-rose-500');
+                    else if (day === 6) btn.classList.add('text-blue-600');
+                    else btn.classList.add('text-slate-700', 'dark:text-slate-300');
+                }
+            });
+        }
+
+        function renderWeekdayDetailControls() {
+            const container = document.getElementById('weekday-counts-container');
+            container.innerHTML = '';
+
+            const activeDays = Object.keys(selectedDayCounts).map(Number).sort((a, b) => a - b);
+            if (activeDays.length === 0) {
+                container.innerHTML = '<p class="text-xs text-slate-400 py-1">위에서 수강할 요일을 먼저 선택해주세요.</p>';
+                return;
+            }
+
+            activeDays.forEach(day => {
+                const count = selectedDayCounts[day];
+                const chip = document.createElement('div');
+                chip.className = 'flex items-center gap-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 shadow-2xs';
+                chip.innerHTML = `
+                    <span class="text-xs font-bold ${day === 0 ? 'text-rose-500' : day === 6 ? 'text-blue-600' : 'text-slate-700 dark:text-slate-200'}">${WEEKDAY_NAMES[day]}</span>
+                    <button type="button" onclick="adjustWeekdayCount(${day}, -1)" class="w-5 h-5 flex items-center justify-center rounded bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-200 font-bold text-xs cursor-pointer">-</button>
+                    <span class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400 min-w-[24px] text-center">${count}강</span>
+                    <button type="button" onclick="adjustWeekdayCount(${day}, 1)" class="w-5 h-5 flex items-center justify-center rounded bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-200 font-bold text-xs cursor-pointer">+</button>
+                `;
+                container.appendChild(chip);
+            });
+        }
+
+        function adjustWeekdayCount(day, delta) {
+            if (!selectedDayCounts[day]) return;
+            const nextVal = selectedDayCounts[day] + delta;
+            if (nextVal < 1 || nextVal > 30) return;
+            selectedDayCounts[day] = nextVal;
+            renderWeekdayDetailControls();
+            updateLivePreview();
+        }
+
+        function applyUniformCount(count) {
+            const activeDays = Object.keys(selectedDayCounts).map(Number);
+            if (activeDays.length === 0) {
+                showToast('먼저 수강할 요일을 선택해주세요.', 'error');
+                return;
+            }
+            activeDays.forEach(day => {
+                selectedDayCounts[day] = count;
+            });
+            renderWeekdayDetailControls();
+            updateLivePreview();
+        }
+
+        function renderColorSelector() {
+            const container = document.getElementById('color-selector');
+            container.innerHTML = '';
+            COLOR_THEMES.forEach(theme => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.color = theme.id;
+                btn.onclick = () => {
+                    selectedColor = theme.id;
+                    updateColorSelectorUI();
+                };
+                btn.className = `color-btn w-7 h-7 rounded-full ${theme.btn} transition-transform hover:scale-110 flex items-center justify-center text-white cursor-pointer`;
+                container.appendChild(btn);
+            });
+        }
+
+        function updateColorSelectorUI() {
+            document.querySelectorAll('.color-btn').forEach(btn => {
+                if (btn.dataset.color === selectedColor) {
+                    btn.classList.add('ring-2', 'ring-offset-2', 'ring-slate-800', 'scale-110');
+                    btn.innerHTML = '<i data-lucide="check" class="w-3.5 h-3.5"></i>';
+                } else {
+                    btn.classList.remove('ring-2', 'ring-offset-2', 'ring-slate-800', 'scale-110');
+                    btn.innerHTML = '';
+                }
+            });
+            lucide.createIcons();
+        }
+
+        function updateLivePreview() {
+            const startLec = parseInt(document.getElementById('course-start-lec').value, 10) || 1;
+            const total = parseInt(document.getElementById('course-total').value, 10) || 0;
+            const start = document.getElementById('course-start').value;
+            const previewEl = document.getElementById('live-preview-text');
+
+            const activeDays = Object.keys(selectedDayCounts).map(Number);
+            if (!start || total <= 0 || activeDays.length === 0) {
+                previewEl.textContent = '시작일, 총 강의 수, 그리고 최소 1개 이상의 요일을 선택해주세요.';
+                return;
+            }
+
+            if (startLec > total) {
+                previewEl.innerHTML = `<span class="text-rose-600 font-bold">시작 강의(${startLec}강)가 총 강의 수(${total}강)보다 클 수 없습니다.</span>`;
+                return;
+            }
+
+            const existingId = document.getElementById('edit-course-id').value;
+            const existingCourse = existingId ? courses.find(c => c.id === existingId) : null;
+
+            const dummyCourse = {
+                id: 'preview',
+                title: '미리보기',
+                startLecture: startLec,
+                totalLectures: total,
+                startDate: start,
+                dayCounts: { ...selectedDayCounts },
+                skippedDates: existingCourse ? (existingCourse.skippedDates || []) : []
+            };
+
+            const sim = calculateCourseSchedule(dummyCourse);
+            const remainingLectures = total - startLec + 1;
+            const weeklySum = activeDays.reduce((acc, d) => acc + selectedDayCounts[d], 0);
+
+            if (sim.endDate) {
+                const endFormatted = formatKoreanDate(sim.endDate);
+                let warningHtml = '';
+                if (sim.exceeds2027) {
+                    warningHtml = `<br><span class="text-rose-600 dark:text-rose-400 font-bold">⚠️ 주의: 완강일이 2027년 12월 31일을 넘어갑니다. 요일별 수강량을 늘려보세요!</span>`;
+                }
+                previewEl.innerHTML = `
+                    남은 <strong>${remainingLectures}강</strong>(${startLec}~${total}강)을 주당 <strong>${weeklySum}강</strong>씩 총 <strong>${sim.totalDays}회</strong> 수강하면<br>
+                    👉 <strong class="text-indigo-950 dark:text-white underline decoration-indigo-400 decoration-2">${endFormatted}</strong>에 완강합니다!
+                    ${warningHtml}
+                `;
+            } else {
+                previewEl.textContent = '완강일을 계산할 수 없습니다. 입력값을 확인해주세요.';
+            }
+        }
+
+        function handleSaveCourse(e) {
+            e.preventDefault();
+            const activeDays = Object.keys(selectedDayCounts).map(Number);
+            if (activeDays.length === 0) {
+                showToast('수강할 요일을 최소 1개 이상 선택해주세요.', 'error');
+                return;
+            }
+
+            const editId = document.getElementById('edit-course-id').value;
+            const title = document.getElementById('course-title').value.trim();
+            const startLecture = parseInt(document.getElementById('course-start-lec').value, 10) || 1;
+            const totalLectures = parseInt(document.getElementById('course-total').value, 10);
+            const startDate = document.getElementById('course-start').value;
+
+            if (startLecture > totalLectures) {
+                showToast('시작 강의 번호는 총 강의 수보다 작거나 같아야 합니다.', 'error');
+                return;
+            }
+
+            if (editId) {
+                const idx = courses.findIndex(c => c.id === editId);
+                if (idx !== -1) {
+                    courses[idx] = {
+                        ...courses[idx],
+                        title,
+                        startLecture,
+                        totalLectures,
+                        startDate,
+                        dayCounts: { ...selectedDayCounts },
+                        color: selectedColor
+                    };
+                    showToast(`'${title}' 강의 계획이 수정되었습니다.`);
+                }
+            } else {
+                const newCourse = {
+                    id: 'course_' + Date.now(),
+                    title,
+                    startLecture,
+                    totalLectures,
+                    startDate,
+                    dayCounts: { ...selectedDayCounts },
+                    skippedDates: [],
+                    color: selectedColor
+                };
+                courses.push(newCourse);
+                showToast(`'${title}' 강의 일정이 달력에 배치되었습니다.`);
+            }
+
+            saveData();
+            closeCourseModal();
+            renderAll();
+        }
+
+        function deleteCourse(courseId) {
+            const target = courses.find(c => c.id === courseId);
+            if (!target) return;
+
+            courses = courses.filter(c => c.id !== courseId);
+            Object.keys(completedSessions).forEach(key => {
+                if (key.startsWith(courseId + '_')) {
+                    delete completedSessions[key];
+                }
+            });
+
+            saveData();
+            renderAll();
+            showToast(`'${target.title}' 강의가 삭제되었습니다.`);
+        }
+
+        // ==========================================
+        // 7. 날짜 상세 모달 및 수강 완료 / 메모 토글
+        // ==========================================
+        let currentDetailDateStr = null;
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function openDayDetailModal(dateStr) {
+            currentDetailDateStr = dateStr;
+            const modal = document.getElementById('day-detail-modal');
+            document.getElementById('detail-date-title').textContent = formatKoreanDate(dateStr);
+            document.getElementById('new-memo-input').value = '';
+
+            renderDetailList(dateStr);
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeDayDetailModal() {
+            const modal = document.getElementById('day-detail-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            currentDetailDateStr = null;
+        }
+
+        function handleAddMemo(e) {
+            e.preventDefault();
+            if (!currentDetailDateStr) return;
+            const input = document.getElementById('new-memo-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            if (!dailyMemos[currentDetailDateStr]) {
+                dailyMemos[currentDetailDateStr] = [];
+            }
+
+            dailyMemos[currentDetailDateStr].push({
+                id: 'memo_' + Date.now(),
+                text: text,
+                done: false
+            });
+
+            input.value = '';
+            saveData();
+            renderAll();
+            renderDetailList(currentDetailDateStr);
+            lucide.createIcons();
+            showToast('일정이 추가되었습니다.');
+        }
+
+        function toggleMemoComplete(dateStr, memoId) {
+            const list = dailyMemos[dateStr];
+            if (!list) return;
+            const target = list.find(m => m.id === memoId);
+            if (target) {
+                target.done = !target.done;
+                saveData();
+                renderAll();
+                renderDetailList(dateStr);
+                lucide.createIcons();
+            }
+        }
+
+        function deleteMemo(dateStr, memoId) {
+            if (!dailyMemos[dateStr]) return;
+            dailyMemos[dateStr] = dailyMemos[dateStr].filter(m => m.id !== memoId);
+            if (dailyMemos[dateStr].length === 0) {
+                delete dailyMemos[dateStr];
+            }
+            saveData();
+            renderAll();
+            renderDetailList(dateStr);
+            lucide.createIcons();
+            showToast('일정이 삭제되었습니다.');
+        }
+
+        function renderDetailList(dateStr) {
+            const { dateMap } = buildDateMap();
+            const sessions = dateMap[dateStr] || [];
+            const memos = dailyMemos[dateStr] || [];
+            const container = document.getElementById('detail-lecture-list');
+            container.innerHTML = '';
+
+            if (sessions.length === 0 && memos.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800">
+                        <p class="text-sm text-slate-500 dark:text-slate-400">이 날은 등록된 강의나 일정이 없습니다.</p>
+                        <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">위 입력창에 할 일을 적거나 새 강의를 추가해보세요.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // 1. 자동 배치된 강의 목록 렌더링
+            sessions.forEach(session => {
+                const theme = COLOR_THEMES.find(t => t.id === session.color) || COLOR_THEMES[0];
+                const lecRange = session.startLec === session.endLec ? `${session.startLec}강` : `${session.startLec}강 ~ ${session.endLec}강`;
+
+                const item = document.createElement('div');
+                item.className = `p-3.5 rounded-xl border transition-all flex items-center justify-between gap-2 ${
+                    session.isDone 
+                        ? 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 opacity-80' 
+                        : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-600 shadow-2xs'
+                }`;
+
+                item.innerHTML = `
+                    <div onclick="toggleSessionComplete('${session.courseId}', '${dateStr}')" class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer">
+                        <div class="w-5 h-5 rounded-md flex items-center justify-center border transition-colors flex-shrink-0 ${
+                            session.isDone ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900'
+                        }">
+                            ${session.isDone ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full flex-shrink-0 ${theme.dot}"></span>
+                                <p class="text-sm font-bold text-slate-800 dark:text-slate-100 truncate ${session.isDone ? 'line-through text-slate-400 dark:text-slate-500' : ''}">
+                                    ${session.courseTitle}
+                                </p>
+                            </div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                오늘 분량: <strong class="text-slate-700 dark:text-slate-200">${lecRange}</strong> (${session.count}강)
+                                ${session.isLast ? `<span class="ml-1 text-[10px] font-bold bg-amber-100 dark:bg-amber-900/70 text-amber-800 dark:text-amber-200 px-1.5 py-0.5 rounded">🎉 완강일</span>` : ''}
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-shrink-0">
+                        ${!session.isDone ? `
+                            <button onclick="postponeSession('${session.courseId}', '${dateStr}')" class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800 transition-colors cursor-pointer" title="오늘 강의를 건너뛰고 다음 요일로 전체 일정 순연">
+                                <i data-lucide="fast-forward" class="w-3.5 h-3.5"></i>
+                                <span>뒤로 미루기</span>
+                            </button>
+                        ` : `
+                            <span class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 px-2 py-1 bg-indigo-50 dark:bg-indigo-950/70 rounded-lg">완료됨</span>
+                        `}
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+
+            // 2. 사용자가 직접 입력한 개인 일정(메모) 목록 렌더링
+            memos.forEach(memo => {
+                const item = document.createElement('div');
+                item.className = `p-3 rounded-xl border transition-all flex items-center justify-between gap-2 ${
+                    memo.done
+                        ? 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 opacity-75'
+                        : 'bg-teal-50/40 dark:bg-teal-950/30 border-teal-200/80 dark:border-teal-800/70 hover:border-teal-400'
+                }`;
+
+                item.innerHTML = `
+                    <div onclick="toggleMemoComplete('${dateStr}', '${memo.id}')" class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer">
+                        <div class="w-5 h-5 rounded-md flex items-center justify-center border transition-colors flex-shrink-0 ${
+                            memo.done ? 'bg-teal-600 border-teal-600 text-white' : 'border-teal-400 bg-white dark:bg-slate-900'
+                        }">
+                            ${memo.done ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+                        </div>
+                        <div class="min-w-0">
+                            <span class="text-[10px] font-bold text-teal-700 dark:text-teal-300 bg-teal-100/80 dark:bg-teal-900/70 px-1.5 py-0.5 rounded mr-1">메모</span>
+                            <span class="text-sm font-medium text-slate-800 dark:text-slate-100 break-all ${memo.done ? 'line-through text-slate-400 dark:text-slate-500' : ''}">
+                                ${escapeHtml(memo.text)}
+                            </span>
+                        </div>
+                    </div>
+                    <button onclick="deleteMemo('${dateStr}', '${memo.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-lg hover:bg-white dark:hover:bg-slate-800 transition-colors flex-shrink-0 cursor-pointer" title="일정 삭제">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        // 강의를 못 들었을 때 해당 날짜를 건너뛰고 전체 일정을 뒤로 미루는 함수
+        function postponeSession(courseId, dateStr) {
+            const course = courses.find(c => c.id === courseId);
+            if (!course) return;
+
+            if (!course.skippedDates) {
+                course.skippedDates = [];
+            }
+
+            if (!course.skippedDates.includes(dateStr)) {
+                course.skippedDates.push(dateStr);
+            }
+
+            // 미룬 날짜에 혹시 체크되어 있던 완료 기록이 있다면 제거
+            const key = `${courseId}_${dateStr}`;
+            if (completedSessions[key]) {
+                delete completedSessions[key];
+            }
+
+            saveData();
+            renderAll();
+            if (currentDetailDateStr) {
+                renderDetailList(currentDetailDateStr);
+                lucide.createIcons();
+            }
+            showToast(`'${course.title}' 일정을 다음 수강 요일로 한 칸 미뤘습니다.`);
+        }
+
+        function toggleSessionComplete(courseId, dateStr) {
+            const key = `${courseId}_${dateStr}`;
+            if (completedSessions[key]) {
+                delete completedSessions[key];
+            } else {
+                completedSessions[key] = true;
+            }
+            saveData();
+            renderAll();
+            if (currentDetailDateStr) {
+                renderDetailList(currentDetailDateStr);
+                lucide.createIcons();
+            }
+        }
+
+        // ==========================================
+        // 8. 토스트 알림 유틸리티
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgColor = type === 'error' ? 'bg-rose-600' : 'bg-slate-800';
+            toast.className = `${bgColor} text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 2800);
+        }
+
+        // 초기화 실행
+        window.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            initSelectOptions();
+            loadData();
+            renderAll();
+        });
+    </script>
+</body>
+</html>
